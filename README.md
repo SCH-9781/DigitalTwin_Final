@@ -1,8 +1,11 @@
 # Task 2 · 물체 상태 기반 릴리스 제어 | 석찬희
 
 | [![블록 밀기](alpha.gif)](alpha.mp4) | [![공 던지기](beta.gif)](beta.mp4) |
-|α: 블록 밀기|β: 한 번 튀겨 바구니에 넣기|
+|---|---|
 | ![블록](task2/results/placeholder/alpha.gif) | ![공](task2/results/placeholder/beta.gif) |
+|---|---|
+|α: 블록 밀기|β: 한 번 튀겨 바구니에 넣기|
+
 
 Panda가 물체와 접촉하는 동안 MuJoCo에서 물체의 위치와 속도를 읽는다. 지금 손을 떼면 도달할 위치를 예측하고, 진행 방향으로 예측점이 목표에 도달하는 순간 블록에서 손을 뒤로 빼거나 그리퍼를 연다.
 
