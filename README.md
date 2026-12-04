@@ -1,39 +1,48 @@
-# Task 2 · 물체 상태 기반 릴리스 제어 | 석찬희
+# Task 2 · 물체 상태 기반 릴리스 제어
 
-| [![블록 밀기](alpha.gif)](alpha.mp4) | [![공 던지기](beta.gif)](beta.mp4) |
+| α · 블록을 밀어 목표에 정지시키기 | β · 공을 한 번 튀겨 바구니에 넣기 |
 |---|---|
-| ![블록](task2/results/placeholder/alpha.gif) | ![공](task2/results/placeholder/beta.gif) |
-|α: 블록 밀기|β: 한 번 튀겨 바구니에 넣기|
+| ![Panda가 블록을 밀고 뒤로 물러나는 장면](alpha.gif) | ![Panda가 공을 옆으로 던져 바구니에 넣는 장면](beta.gif) |
+| 손을 뗀 뒤 블록이 미끄러져 초록 목표 위에 멈춘다. | 공을 집어 수평으로 움직이다 놓으면 바닥에 한 번 튄 뒤 바구니에 들어간다. |
 
+**MP4 시연** · [블록 밀기](alpha.mp4) · [공 던지기](beta.mp4)
 
-Panda가 물체와 접촉하는 동안 MuJoCo에서 물체의 위치와 속도를 읽는다. 지금 손을 떼면 도달할 위치를 예측하고, 진행 방향으로 예측점이 목표에 도달하는 순간 블록에서 손을 뒤로 빼거나 그리퍼를 연다.
+## 손을 언제 떼야 할까?
 
-* **블록** — 수평면에서 운동 마찰에 의한 감속을 μg로 두고 현재 위치에 정지거리 v²/(2μg)를 속도 방향으로 더한다. 로봇이 블록에 접촉한 뒤에만 분리 조건을 적용한다.
-* **공** — 공의 높이와 수직 속도로 첫 충돌 시간을 구한다. 충돌 후 수직 속도는 반발계수 e, 수평 속도는 유지율 kt로 계산해 바구니 바닥 높이에 도달할 위치를 예측한다. 그리퍼 분리 지연은 수평 등속 18 ms로 근사한다. 손을 여는 조건은 들어 올린 공의 수평 진행 속도가 0.2 m/s를 넘고 수직 속도 크기가 0.05 m/s 미만일 때 검사한다.
-* **비교 조건** — 같은 물성, 접근 경로, 시작 자세와 목표(seed 0–9)를 사용한다. scheduled는 계획된 시각에 분리하고 feedback은 진행 방향의 예측점으로 결정한다. 예측점이 목표에 닿지 못하면 정해진 시간에 분리하며 JSON의 trigger에 timeout으로 기록한다.
+블록은 로봇이 밀기를 멈춘 뒤에도 미끄러지고, 공은 그리퍼를 연 뒤에도 수평으로 이동한다. 이 실험에서는 MuJoCo의 Franka Panda가 물체를 움직이는 동안 **“지금 놓으면 어디에 도달할까?”**를 매 시뮬레이션 스텝에서 계산한다. 예측한 끝점이 진행 방향으로 목표에 닿는 순간 분리 동작을 시작한다.
+
+| | α · 블록 | β · 공 |
+|---|---|---|
+| **관측** | 블록 중심 위치와 수평 속도 | 공 중심의 높이, 수평·수직 속도 |
+| **예측** | 속력이 v이면 마찰에 의해 멈출 때까지 약 v²/(2μg)만큼 더 간다. 이 거리를 현재 위치에서 속도 방향으로 더한다. | 바닥까지의 낙하 시간과 한 번 튄 뒤 바구니 높이까지의 비행 시간을 구한다. 각 구간의 수평 이동량에 그리퍼가 열리는 동안의 이동량을 더한다. |
+| **로봇 동작** | 블록에 접촉한 뒤 예상 정지점이 목표에 닿으면 손을 뒤로 빼 미끄러지게 한다. | 공을 들어 수평으로 이동하는 동안 예상 착지점이 바구니 중심에 닿으면 그리퍼를 연다. |
+| **성공 조건** | 블록이 손에서 떨어져 중심이 목표에서 3 cm 이내이고 속력이 0.005 m/s 미만이다. | 수평으로 놓은 공이 바닥에 한 번 튄 뒤 바구니 안에 남고, 로봇이 다시 접촉하지 않는다. |
+
+## 분리 시점을 바꾸면 얼마나 달라질까?
+
+두 방식에 동일한 10개 초기조건(seed 0–9)을 적용했다. 매 시행에서 목표 위치와 로봇의 시작 자세가 달라진다. **고정 시점**은 계획된 시간에 손을 떼고, **상태 기반**은 위의 위치 예측으로 손을 뗀다.
+
+| 과제 | 고정 시점 · 성공 | 상태 기반 · 성공 | 고정 시점 · 평균 오차 | 상태 기반 · 평균 오차 |
+|---|---:|---:|---:|---:|
+| 블록 밀기 | 9/10 | **10/10** | 1.37 cm | **1.10 cm** |
+| 공 던지기 | 10/10 | **10/10** | 5.36 cm | **3.88 cm** |
+
+블록의 오차는 **최종 정지점과 목표 중심 사이의 거리**, 공의 오차는 **두 번째 충돌 지점과 바구니 중심 사이의 거리**다. 공은 두 방식 모두 10회 성공했고, 상태 기반 분리에서 평균적으로 바구니 중심에 1.48 cm 더 가까이 도달했다. 시행별 목표·판정·오차는 [블록 결과](alpha.json)와 [공 결과](beta.json)에 있다.
+
+이 결과는 [기본 가상 트윈](placeholder.json)에서 얻었다. 예측에 사용한 블록 마찰계수는 0.35, 공의 반발계수는 0.75, 충돌 후 수평속도 유지율은 0.72이며 그리퍼 분리 지연은 18 ms로 가정했다. Task 1에서 촬영한 지우개·탁구공의 실측 환경에 대한 성능은 별도 검증이 필요하다.
 
 ## 실행
 
-저장소 루트에서 아래 명령을 실행한다.
+현재 저장소에는 실행 파일이 최상위에 있다. 복제한 저장소의 최상위에서 아래 명령을 실행하면 별도 실행 폴더에 코드와 Panda 모델을 준비할 수 있다.
 
 ```bash
-pip install -r requirements.txt
-cd task2
+python -m pip install -r requirements.txt
+python -c "from pathlib import Path; import shutil; p=Path('panda_run'); p.mkdir(exist_ok=True); [shutil.copy(f,p) for f in Path('.').glob('*.py')]; shutil.copy('placeholder.json',p)"
+cd panda_run
 git clone --depth 1 --filter=blob:none --sparse https://github.com/google-deepmind/mujoco_menagerie.git third_party/mujoco_menagerie
 git -C third_party/mujoco_menagerie sparse-checkout set franka_emika_panda
-python run.py --task alpha --video
-python run.py --task beta --video
+python run.py --task alpha --twin placeholder.json --video
+python run.py --task beta --twin placeholder.json --video
 ```
 
-성과는 [시행별 원자료와 시연 영상](task2/results/placeholder)에 기록했다. placeholder는 가상 물성이다. 블록 μ는 트윈 설정에서 읽고, 공의 e=0.75 및 kt=0.72는 가정값이다. Task 1 보정 후 트윈 JSON에 release_model 항목으로 mu, e, kt를 지정할 수 있다. 새 트윈은 --twin 이름 또는 JSON 경로로 선택한다. 이 방법은 시뮬레이터가 제공하는 상태를 사용하며, 진행 방향에 수직인 오차를 직접 제어하지 않는다.
-
-개인 구현은 [릴리스 제어와 평가](task2/run.py) 및 이에 맞게 수정한 밀기·던지기 동작이다. 환경, IK 제어, 접근·파지 궤적과 성공 판정은 [팀 공통 기반 코드](https://github.com/55155/DigitalTwin_final)를 사용했다.
-
-## 기본 트윈 결과
-
-| 과제 | 분리 방식 | 성공 | 평균 위치 오차 | 시간 제한 분리 |
-|---|---|---:|---:|---:|
-| alpha | scheduled | 9/10 | 1.37 cm | 0 |
-| alpha | feedback | 10/10 | 1.10 cm | 0 |
-| beta | scheduled | 10/10 | 5.36 cm | 0 |
-| beta | feedback | 10/10 | 3.88 cm | 0 |
+실행 결과는 `panda_run/results/placeholder/`에 저장된다. 석찬희의 구현은 [상태 기반 분리 판단 및 평가](run.py)와 [밀기·던지기 동작](motions.py)에 있다. 로봇 환경, 역기구학 제어, 접근·파지 동작과 성공 판정은 [팀 공통 코드](https://github.com/55155/DigitalTwin_final)를 기반으로 한다.
