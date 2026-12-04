@@ -3,7 +3,6 @@
 | [![블록 밀기](alpha.gif)](alpha.mp4) | [![공 던지기](beta.gif)](beta.mp4) |
 |---|---|
 | ![블록](task2/results/placeholder/alpha.gif) | ![공](task2/results/placeholder/beta.gif) |
-|---|---|
 |α: 블록 밀기|β: 한 번 튀겨 바구니에 넣기|
 
 
